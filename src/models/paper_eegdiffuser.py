@@ -6,9 +6,10 @@ from timm.models.vision_transformer import Attention, Mlp
 
 
 def modulate(x: torch.Tensor, shift: torch.Tensor, scale: torch.Tensor) -> torch.Tensor:
-    # return x * (1 + scale.unsqueeze(1)) + shift.unsqueeze(1) #old
     # Paper Eq. (7): gamma * LN(h) + beta
-    return scale.unsqueeze(1) * x + shift.unsqueeze(1)
+    # return scale.unsqueeze(1) * x + shift.unsqueeze(1) 
+    # because control vectors are initialised as  0 it never learns
+    return (1.0 + scale.unsqueeze(1)) * x + shift.unsqueeze(1) # code version and standard DiT
 
 
 class TimestepEmbedder(nn.Module):
@@ -261,10 +262,8 @@ class EEGDiffuser(nn.Module):
         # print(x.shape)
         t = self.t_embedder(t)                   # (N, D)
         y = self.y_embedder(y, self.training)    # (N, D)
-        y = self.y_embedder(y, self.training)   # (N, D)
         # Paper Eq. (6): concatenation [e_y; e_t]
         c = torch.cat([y, t], dim=-1)
-
         for block in self.blocks:
             x = block(x, c)
         return self.final_layer(x, c)
