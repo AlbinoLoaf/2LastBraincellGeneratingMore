@@ -17,7 +17,8 @@ weight_decay: 0.05
 min_lr: 0.000001
 grad_clip: 1.0
 
+generate: true
 cuda: 0
 datasets_dir: "./datasets/real_data_lmdb"
-model_dir: "./models_weights/diff_paper_ve_sde"
+model_dir: "./models_weights/diff_paper_ve_sde_v_2"
 synthetic_data_dir: "./datasets/synth_paper_ve_sde"

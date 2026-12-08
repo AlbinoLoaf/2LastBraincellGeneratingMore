@@ -157,6 +157,7 @@ class Trainer(object):
         for sample in samples:
             draw(sample.cpu().numpy(), CHANNEL_LIST)
 
+    @torch.no_grad()
     def synthetic_data(self):
         self._load_latest_model()
 

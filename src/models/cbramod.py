@@ -4,63 +4,32 @@ import torch.nn.functional as F
 
 from models.criss_cross_transformer import TransformerEncoderLayer, TransformerEncoder
 
-import torch
-import torch.nn as nn
-from einops.layers.torch import Rearrange
 
-from .cbramod import CBraMod
-
-
-class Model(nn.Module):
-    def __init__(self, param):
-        super(Model, self).__init__()
-        self.backbone = CBraMod(
-            in_dim=200, out_dim=200, d_model=200,
-            dim_feedforward=800, seq_len=30,
-            n_layer=12, nhead=8
+class CBraMod(nn.Module):
+    def __init__(self, in_dim=200, out_dim=200, d_model=200, dim_feedforward=800, seq_len=30, n_layer=12,
+                    nhead=8):
+        super().__init__()
+        self.patch_embedding = PatchEmbedding(in_dim, out_dim, d_model, seq_len)
+        encoder_layer = TransformerEncoderLayer(
+            d_model=d_model, nhead=nhead, dim_feedforward=dim_feedforward, batch_first=True, norm_first=True,
+            activation=F.gelu
         )
+        self.encoder = TransformerEncoder(encoder_layer, num_layers=n_layer, enable_nested_tensor=False)
+        self.proj_out = nn.Sequential(
+            # nn.Linear(d_model, d_model*2),
+            # nn.GELU(),
+            # nn.Linear(d_model*2, d_model),
+            # nn.GELU(),
+            nn.Linear(d_model, out_dim),
+        )
+        self.apply(_weights_init)
 
-        if param.use_pretrained_weights:
-            map_location = torch.device(f'cuda:{param.cuda}')
-            self.backbone.load_state_dict(torch.load(param.foundation_dir, map_location=map_location))
-        self.backbone.proj_out = nn.Identity()
+    def forward(self, x, mask=None):
+        patch_emb = self.patch_embedding(x, mask)
+        feats = self.encoder(patch_emb)
 
-        if param.classifier == 'avgpooling_patch_reps':
-            self.classifier = nn.Sequential(
-                Rearrange('b c s d -> b d c s'),
-                nn.AdaptiveAvgPool2d((1, 1)),
-                nn.Flatten(),
-                nn.Linear(200, param.num_of_classes),
-            )
-        elif param.classifier == 'all_patch_reps_onelayer':
-            self.classifier = nn.Sequential(
-                Rearrange('b c s d -> b (c s d)'),
-                nn.Linear(32 * 10 * 200, param.num_of_classes),
-            )
-        elif param.classifier == 'all_patch_reps_twolayer':
-            self.classifier = nn.Sequential(
-                Rearrange('b c s d -> b (c s d)'),
-                nn.Linear(32 * 10 * 200, 200),
-                nn.ELU(),
-                nn.Dropout(param.dropout),
-                nn.Linear(200, param.num_of_classes),
-            )
-        elif param.classifier == 'all_patch_reps':
-            self.classifier = nn.Sequential(
-                Rearrange('b c s d -> b (c s d)'),
-                nn.Linear(32 * 10 * 200, 10 * 200),
-                nn.ELU(),
-                nn.Dropout(param.dropout),
-                nn.Linear(10 * 200, 200),
-                nn.ELU(),
-                nn.Dropout(param.dropout),
-                nn.Linear(200, param.num_of_classes),
-            )
+        out = self.proj_out(feats)
 
-    def forward(self, x):
-        bz, ch_num, seq_len, patch_size = x.shape
-        feats = self.backbone(x)
-        out = self.classifier(feats)
         return out
 
 class PatchEmbedding(nn.Module):

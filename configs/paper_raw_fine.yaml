@@ -1,0 +1,25 @@
+seed: 8888
+mode: "real"                          # "real" or "synth"
+datasets_dir: "./datasets/real_data_lmdb"
+synthetic_data_dir: "./datasets/synth_paper_ve_sde" 
+
+use_pretrained_weights: true
+foundation_dir: "./models_weights/cbramod_pretrain/pretrained_weights.pth"
+model_dir: "./models_weights/ft_paper_real_v2"
+
+classifier: "all_patch_reps"
+num_of_classes: 9
+dropout: 0.1
+
+epochs: 50
+batch_size: 64
+lr: 0.0001
+weight_decay: 0.05
+clip_value: 1.0
+label_smoothing: 0.1
+
+cuda: 0
+parallel: false
+
+clip_val: 5.0
+match_real_std: true

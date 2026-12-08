@@ -61,8 +61,17 @@ def main():
 
     diffusion = create_diffusion(mode=params.diffusion_mode, timesteps=params.timesteps)
     trainer = Trainer(params=params, data_loader=data_loader, model=model, diffusion=diffusion)
-    trainer.train()
+    if not hasattr(params, "generate") or not isinstance(params.generate, bool):
+        raise ValueError(
+            "Config must explicitly set 'generate: true' or 'generate: false'.")
 
+    if not hasattr(params, "generate") or not isinstance(params.generate, bool):
+        raise ValueError("Config must explicitly set 'generate: true' or 'generate: false'.")
+
+    if params.generate:
+        trainer.synthetic_data()
+    else:
+        trainer.train()
 
 if __name__ == "__main__":
     main()

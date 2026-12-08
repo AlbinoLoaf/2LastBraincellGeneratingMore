@@ -17,7 +17,8 @@ weight_decay: 0.05
 min_lr: 0.0005
 grad_clip: 1.0
 
+generate: true #true to gernerate synthetic dataset false for training
 cuda: 0
 datasets_dir: "./datasets/real_data_lmdb"
-model_dir: "./models_weights/diff_code_vp_ddpm"
+model_dir: "./models_weights/diff_code_vp_ddpm_v_2"
 synthetic_data_dir: "./datasets/synth_code_vp_ddpm"
